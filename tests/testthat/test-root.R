@@ -299,6 +299,65 @@ test_that("finds root", {
   )
 })
 
+test_that("missing start path is reported by the function called", {
+  path <- file.path(tempfile("rprojroot"), "definitelynot")
+  msg <- paste0("`path` does not exist: '", path, "'")
+
+  expect_call <- function(code, fun) {
+    cnd <- tryCatch(code, error = identity)
+    expect_s3_class(cnd, "simpleError")
+    expect_identical(conditionMessage(cnd), msg)
+    expect_identical(conditionCall(cnd)[[1]], fun)
+  }
+
+  expect_call(
+    find_root(is_r_package, path = path),
+    quote(find_root)
+  )
+  expect_call(
+    find_root_file("a", criterion = is_r_package, path = path),
+    quote(find_root_file)
+  )
+  expect_call(
+    find_package_root_file("DESCRIPTION", path = path),
+    quote(find_package_root_file)
+  )
+  expect_call(
+    is_r_package$find_file("a", path = path),
+    quote(is_r_package$find_file)
+  )
+  expect_call(
+    is_r_package$make_fix_file(path),
+    quote(is_r_package$make_fix_file)
+  )
+  expect_call(
+    has_file("a")$find_file(path = path),
+    quote(has_file("a")$find_file)
+  )
+})
+
+test_that("missing start path is reported from a wrapper", {
+  path <- file.path(tempfile("rprojroot"), "definitelynot")
+  wrapper <- function(path) {
+    find_package_root_file("DESCRIPTION", path = path)
+  }
+
+  cnd <- tryCatch(wrapper(path), error = identity)
+  expect_identical(
+    conditionCall(cnd),
+    quote(find_package_root_file("DESCRIPTION", path = path))
+  )
+})
+
+test_that("other start path failures keep their message", {
+  expect_error(find_root(is_r_package, path = 1), "invalid 'path' argument")
+  expect_error(
+    find_root(is_r_package, path = c(".", "definitelynot", "neither")),
+    "`path` does not exist: 'definitelynot', 'neither'",
+    fixed = TRUE
+  )
+})
+
 test_that("stops if depth reached", {
   find_root_mocked <- find_root
   mock_env <- new.env()
