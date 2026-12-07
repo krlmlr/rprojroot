@@ -115,6 +115,8 @@ find_root <- function(criterion, path = ".") {
 .MAX_DEPTH <- 100L
 
 get_start_path <- function(path, subdirs) {
+  # Errors from evaluating the caller's `path` are not ours to replace
+  force(path)
   start_path <- tryCatch(
     normalizePath(path, winslash = "/", mustWork = TRUE),
     error = identity

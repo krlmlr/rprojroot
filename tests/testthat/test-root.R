@@ -381,6 +381,30 @@ test_that("inaccessible start path keeps the reason given by the system", {
   expect_identical(deparse(conditionCall(cnd)[[1]]), "find_root")
 })
 
+test_that("errors from evaluating `path` are passed on unchanged", {
+  cnd <- tryCatch(
+    find_root(
+      is_r_package,
+      path = stop(structure(
+        class = c("foo", "error", "condition"),
+        list(message = "custom", call = NULL)
+      ))
+    ),
+    error = identity
+  )
+  expect_s3_class(cnd, "foo")
+  expect_identical(conditionMessage(cnd), "custom")
+
+  cnd <- tryCatch(
+    find_package_root_file("DESCRIPTION", path = stop(structure(
+      class = c("foo", "error", "condition"),
+      list(message = "custom", call = NULL)
+    ))),
+    error = identity
+  )
+  expect_s3_class(cnd, "foo")
+})
+
 test_that("other start path failures are errors, too", {
   expect_error(find_root(is_r_package, path = 1), "Can't resolve `path`: ", fixed = TRUE)
   expect_error(find_root(is_r_package, path = NA_character_), "Can't resolve `path`: ", fixed = TRUE)
