@@ -32,39 +32,36 @@ See our guide on [how to create a great issue](https://code-review.tidyverse.org
 
 *   Make your changes, commit to git, and then create a PR by running `usethis::pr_push()`, and following the prompts in your browser.
     The title of your PR should briefly describe the change.
-    The body of your PR should contain `Fixes #issue-number`.
+    The body of your PR should contain `Fixes #issue-number`,
+    where the number is an issue of r-lib/rprojroot, the repository the pull request is sent to.
 
-*   For user-facing changes, do not edit `NEWS.md`.
-    It is generated automatically (see the comment in its first line), and release notes are written at release time.
+*   Do not edit `NEWS.md`: it is generated, as its first line says.
 
 ### Code style
 
-*   New code should follow the tidyverse [style guide](https://style.tidyverse.org).
-    You can use the [styler](https://CRAN.R-project.org/package=styler) package to apply these styles,
-    but please don't restyle code that has nothing to do with your PR.
+*   Follow the tidyverse [style guide](https://style.tidyverse.org) and the style of the surrounding code,
+    and please don't restyle code that has nothing to do with your PR.
 
-*  We use [roxygen2](https://cran.r-project.org/package=roxygen2),
-   with [Markdown syntax](https://cran.r-project.org/web/packages/roxygen2/vignettes/rd-formatting.html), for documentation.
-   After changing roxygen comments, run `devtools::document()`.
+*   Documentation is written with [roxygen2](https://cran.r-project.org/package=roxygen2),
+    using [Markdown syntax](https://cran.r-project.org/web/packages/roxygen2/vignettes/rd-formatting.html).
+    The `.Rd` files in `man/` and `NAMESPACE` are generated: edit the roxygen comments in `R/` and run `devtools::document()`.
 
 ### Running tests and updating snapshots
 
 We use [testthat](https://cran.r-project.org/package=testthat) for unit tests, including snapshot tests in `tests/testthat/_snaps/`.
 Run all tests with `devtools::test()`, or a single file with `devtools::test(filter = "root")`.
-
-An older comment on this repository stated that updating snapshots requires installing the package
-and running `testthat::test_local(load_package = "none")`.
-This is no longer the case:
-the test suite and its snapshots give identical results (123 passing expectations, no snapshot changes)
-with `devtools::test()` (which uses `load_all()`)
-and with an installed package.
 To update a snapshot after an intended change, run `devtools::test()` and review the result with `testthat::snapshot_review()`,
 or accept it with `testthat::snapshot_accept()`.
 Always check `git diff tests/testthat/_snaps/` before committing.
 
-To test the installed package as users would see it, e.g. before submitting to CRAN, install it and run:
+Optionally, test the installed package, as users would see it:
 
 ```r
 devtools::install()
 testthat::test_local(load_package = "none")
 ```
+
+## Code of conduct
+
+Please note that this project is released with a [Contributor Code of Conduct](CODE_OF_CONDUCT.md).
+By contributing you agree to abide by its terms.
