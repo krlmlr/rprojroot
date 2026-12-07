@@ -120,7 +120,7 @@ get_start_path <- function(path, subdirs) {
     error = identity
   )
   if (inherits(start_path, "error")) {
-    stop_start_path(path, start_path)
+    stop_start_path(start_path)
   }
   path <- start_path
 
@@ -135,19 +135,11 @@ get_start_path <- function(path, subdirs) {
 }
 
 # Reports a failure to normalize the start path
-# as coming from the function the user called,
-# not from normalizePath()
-stop_start_path <- function(path, cnd) {
-  missing <- if (is.character(path)) path[!file.exists(path)]
-  if (length(missing) > 0) {
-    message <- paste0(
-      "`path` does not exist: ",
-      paste0("'", missing, "'", collapse = ", ")
-    )
-  } else {
-    message <- conditionMessage(cnd)
-  }
-
+# as coming from the function the user called, not from normalizePath().
+# The reason given by the system is kept as is: the path may be missing,
+# inaccessible, or not a path at all.
+stop_start_path <- function(cnd) {
+  message <- paste0("Can't resolve `path`: ", conditionMessage(cnd))
   stop(simpleError(message, user_call()))
 }
 
