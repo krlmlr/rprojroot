@@ -457,7 +457,7 @@ R
     ## function(..., path = ".") {
     ##     find_root_file(..., criterion = criterion, path = path)
     ##   }
-    ## <environment: 0x5ce2ca26e748>
+    ## <environment: 0x6293fbdfce70>
 
 ``` r
 
@@ -492,7 +492,7 @@ F
     ## 
     ##     path(.(root), ...)
     ##   }
-    ## <environment: 0x5ce2cf28a9c0>
+    ## <environment: 0x629400e19d78>
 
 ``` r
 
