@@ -30,7 +30,7 @@ rprojroot aims to:
 - Let you state your own criterion with `root_criterion()` or `has_file()`,
   and combine criteria with `|`.
 - Build paths below the root that stay correct wherever the working directory happens to be,
-  with `find_file()` and `make_fix_file()`.
+  with `find_root_file()`, or with the `find_file()` and `make_fix_file()` members of a criterion.
 - Install with no dependencies beyond base R.
 
 It is explicitly not trying to:
@@ -38,9 +38,9 @@ It is explicitly not trying to:
 - Be the package you reach for in an interactive session:
   the [here](https://here.r-lib.org/) package sits on top of rprojroot for that, and is intended for interactive use only.
 - Guess which criterion applies to your project:
-  `find_root()` takes the criterion as its first argument, and raises an error when no directory above the starting path matches it.
+  `find_root()` takes the criterion as its first argument, and raises an error when neither the starting directory nor any of its parent directories matches it.
 - Determine the path of the currently running script:
-  `thisfile()` is soft-deprecated, and these functions are now available in the whereami package.
+  `thisfile()` and its variants are soft-deprecated, and these functions are now available in the whereami package.
 
 ## Example
 
