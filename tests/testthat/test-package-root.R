@@ -88,7 +88,7 @@ test_that("well-known subdirectories are consulted in order", {
 })
 
 test_that("each well-known subdirectory is found under its own name", {
-  for (subdir in r_package_subdirs()) {
+  for (subdir in c("pkg-r", "r", "R")) {
     dir <- local_monorepo(subdir = subdir)
     expect_equal(find_package_root_file(path = dir), file.path(dir, subdir))
   }
@@ -235,7 +235,7 @@ test_that("absolute paths are passed through", {
   )
 })
 
-test_that("a test function can return the root as a string", {
+test_that("a test function can name the root in an attribute", {
   dir <- withr::local_tempdir()
   dir.create(file.path(dir, "a", "b"), recursive = TRUE)
   dir.create(file.path(dir, "elsewhere"))
@@ -245,7 +245,7 @@ test_that("a test function can return the root as a string", {
   criterion <- root_criterion(
     function(path) {
       if (file.exists(file.path(path, "marker"))) {
-        file.path(dirname(path), "elsewhere")
+        structure(TRUE, root = file.path(dirname(path), "elsewhere"))
       } else {
         FALSE
       }
@@ -265,6 +265,59 @@ test_that("a test function can return the root as a string", {
   expect_error(find_root(criterion, elsewhere), "No root directory found")
 })
 
+test_that("a string returned by a test function is not a root", {
+  dir <- withr::local_tempdir()
+  criterion <- root_criterion(function(path) "elsewhere", "returns a string")
+  expect_error(find_root(criterion, dir), "not interpretable as logical")
+})
+
+test_that("test functions can be evaluated directly by external callers", {
+  top <- pkg_path("monorepo")
+  root <- find_root(is_r_package, top)
+
+  # As in the here package
+  at_top <- vapply(is_r_package$testfun, function(f) f(top), logical(1L))
+  expect_identical(at_top, c(FALSE, FALSE, TRUE))
+  expect_true(any(at_top))
+
+  at_root <- vapply(is_r_package$testfun, function(f) f(root), logical(1L))
+  expect_identical(at_root, c(TRUE, FALSE, FALSE))
+  expect_true(any(at_root))
+
+  for (result in list(
+    is_r_package$testfun[[2]](pkg_path("monorepo-rproj")),
+    is_r_package$testfun[[3]](top)
+  )) {
+    expect_true(isTRUE(result))
+    expect_true(if (result) TRUE else FALSE)
+  }
+  expect_identical(
+    attr(is_r_package$testfun[[2]](pkg_path("monorepo-rproj")), "root"),
+    pkg_path("monorepo-rproj", "rkeops")
+  )
+  expect_identical(attr(is_r_package$testfun[[3]](top), "root"), root)
+})
+
 test_that("r_package_subdirs()", {
-  expect_identical(r_package_subdirs(), c("pkg-r", "r", "R"))
+  expect_identical(r_package_subdirs(), c("^pkg-r$", "^[rR]$"))
+})
+
+test_that("an `R` directory with a package is returned under its real name", {
+  dir <- local_monorepo(subdir = "R")
+  root <- find_package_root_file(path = dir)
+  expect_identical(root, file.path(dir, "R"))
+  expect_identical(basename(root), "R")
+})
+
+test_that("`r` wins over `R` if both exist", {
+  skip_if(is_case_insensitive_fs(), "File system is not case-sensitive")
+
+  dir <- local_monorepo(subdir = "R")
+  dir.create(file.path(dir, "r"))
+  writeLines("Package: lower", file.path(dir, "r", "DESCRIPTION"))
+  expect_identical(find_package_root_file(path = dir), file.path(dir, "r"))
+
+  # A directory that is not a package does not hide the other one
+  unlink(file.path(dir, "r", "DESCRIPTION"))
+  expect_identical(find_package_root_file(path = dir), file.path(dir, "R"))
 })

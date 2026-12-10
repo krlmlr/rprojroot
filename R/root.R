@@ -74,7 +74,7 @@ print.root_criterion <- function(x, ...) {
 #' @inheritParams find_root_file
 #' @return The normalized path of the root as specified by the search criterion.
 #'   This is the first directory in the hierarchy that matches the criterion,
-#'   or the path returned by the test function of the criterion
+#'   or the path in the `root` attribute of the result of the test function of the criterion
 #'   if it names a root that differs from the directory tested,
 #'   see the `testfun` argument of [root_criterion()].
 #'   Throws an error if no root is found.
@@ -121,13 +121,14 @@ find_root <- function(criterion, path = ".") {
 
 # Interprets the result of a test function called for `path`:
 # returns the root, or NULL if the test function did not match.
-# A string names a root that differs from the directory tested.
+# A `root` attribute of a match names a root that differs from the directory tested.
 matched_root <- function(result, path) {
-  if (is.character(result) && length(result) == 1 && !is.na(result)) {
-    return(result)
+  if (result) {
+    root <- attr(result, "root", exact = TRUE)
+    if (is.null(root)) path else root
+  } else {
+    NULL
   }
-
-  if (result) path else NULL
 }
 
 get_start_path <- function(path, subdirs) {

@@ -13,3 +13,10 @@ local_monorepo <- function(rproj = NULL, subdir = "pkg-r", .env = parent.frame()
   }
   normalizePath(dir, winslash = "/")
 }
+
+# Detected at run time: is a file created in lower case also found in upper case?
+is_case_insensitive_fs <- function() {
+  dir <- withr::local_tempdir()
+  file.create(file.path(dir, "probe"))
+  file.exists(file.path(dir, "PROBE"))
+}
