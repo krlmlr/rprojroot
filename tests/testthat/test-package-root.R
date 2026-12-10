@@ -269,7 +269,9 @@ test_that("a string returned by a test function is not a root", {
   dir <- withr::local_tempdir()
   criterion <- root_criterion(function(path) "elsewhere", "returns a string")
   # The message comes from base R and is translated
-  expect_error(find_root(criterion, dir))
+  # Warns if `LC_ALL` is set to the C locale, where messages are in English anyway
+  suppressWarnings(withr::local_language("en"))
+  expect_error(find_root(criterion, dir), "not interpretable as logical")
 })
 
 test_that("test functions can be evaluated directly by external callers", {
@@ -300,7 +302,7 @@ test_that("test functions can be evaluated directly by external callers", {
 })
 
 test_that("r_package_subdirs()", {
-  expect_identical(r_package_subdirs(), c("^pkg-r$", "^[rR]$"))
+  expect_identical(names(r_package_subdirs()), c("^pkg-r$", "^[rR]$"))
 })
 
 test_that("an `R` directory with a package is returned under its real name", {
@@ -323,10 +325,12 @@ test_that("`r` wins over `R` if both exist", {
   expect_identical(find_package_root_file(path = dir), file.path(dir, "R"))
 })
 
-test_that("the well-known names and patterns agree", {
-  names <- r_package_subdir_names()
-  matches <- vapply(names, function(name) any(vapply(r_package_subdirs(), grepl, logical(1), name)), logical(1))
-  expect_true(all(matches))
+test_that("the well-known names match their patterns", {
+  groups <- r_package_subdirs()
+  for (pattern in names(groups)) {
+    expect_true(all(grepl(pattern, groups[[pattern]])))
+  }
+  expect_identical(unlist(groups, use.names = FALSE), c("pkg-r", "r", "R"))
 })
 
 test_that("a regular file named `R` is ignored", {
@@ -435,4 +439,68 @@ test_that("a composite as used by the here package finds the package first", {
 
   file.create(file.path(dir, ".here"))
   expect_equal(find_root(criterion, file.path(dir, "analysis")), dir)
+})
+
+test_that("an unreadable DESCRIPTION file in a redirect target is not a package", {
+  skip_on_os("windows")
+
+  dir <- local_monorepo(rproj = "PackagePath: R", subdir = "R")
+  dir.create(file.path(dir, "start"))
+  file.create(file.path(dir, "marker"))
+  description <- file.path(dir, "R", "DESCRIPTION")
+  Sys.chmod(description, "000")
+  withr::defer(Sys.chmod(description, "644"))
+  # The superuser can read the file anyway
+  skip_if(file.access(description, 4) == 0, "Can't deny access")
+
+  criterion <- is_r_package | has_file("marker")
+  expect_warning(
+    path <- find_root(criterion, file.path(dir, "start")),
+    "Ignoring 'PackagePath: R'"
+  )
+  expect_equal(path, dir)
+
+  unlink(file.path(dir, "isolated.Rproj"))
+  expect_no_warning(path <- find_root(criterion, file.path(dir, "start")))
+  expect_equal(path, dir)
+})
+
+test_that("a failure to check a redirect target is not a package", {
+  # Stands in for a file that cannot be read, also where access cannot be denied
+  local_mocked_bindings(
+    is_r_package = root_criterion(function(path) stop("cannot open the connection"), "fails")
+  )
+  dir <- local_monorepo()
+  expect_false(is_r_package_dir(file.path(dir, "pkg-r")))
+  expect_false(subdir_package_root(dir))
+})
+
+test_that("a DESCRIPTION file without a final newline in a redirect target does not warn", {
+  dir <- local_monorepo(subdir = "r")
+  writeBin(charToRaw("Package: nonewline"), file.path(dir, "r", "DESCRIPTION"))
+  expect_no_warning(path <- find_package_root_file(path = dir))
+  expect_equal(path, file.path(dir, "r"))
+
+  writeLines(c("Version: 1.0", "PackagePath: r"), file.path(dir, "isolated.Rproj"))
+  expect_no_warning(path <- find_package_root_file(path = dir))
+  expect_equal(path, file.path(dir, "r"))
+})
+
+test_that("a `PackagePath:` that is absolute only on Windows is relative elsewhere", {
+  skip_on_os("windows")
+
+  dir <- local_monorepo(rproj = "PackagePath: C:/pkg", subdir = "C:/pkg")
+  withr::local_dir(withr::local_tempdir())
+  expect_no_warning(path <- find_package_root_file(path = dir))
+  expect_equal(path, file.path(dir, "C:", "pkg"))
+})
+
+test_that("hidden .Rproj files count", {
+  dir <- local_monorepo(rproj = "PackagePath: pkg-r")
+  writeLines("Version: 1.0", file.path(dir, ".hidden.Rproj"))
+  expect_warning(
+    path <- find_package_root_file(path = dir),
+    "expected at most one, found 2"
+  )
+  expect_equal(path, file.path(dir, "pkg-r"))
 })

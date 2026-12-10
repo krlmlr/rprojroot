@@ -1,19 +1,32 @@
 # Test functions for the `is_r_package` criterion, which is defined in root.R
 
-# Well-known subdirectories that may hold the R package of a multi-language repository:
-# `pkg-r`, `r`, and `R`, as regular expressions in the order in which they are consulted.
+# Well-known subdirectories that may hold the R package of a multi-language repository,
+# in the order in which they are consulted.
+# Each element is named by the regular expression that is matched against a directory listing,
+# and holds the names it matches, for a cheap check before listing a directory.
 # The convention is shared with the pkgdepends package.
 r_package_subdirs <- function() {
-  c("^pkg-r$", "^[rR]$")
+  list("^pkg-r$" = "pkg-r", "^[rR]$" = c("r", "R"))
 }
 
-# The names matched by `r_package_subdirs()`, for a cheap check before listing a directory
-r_package_subdir_names <- function() {
-  c("pkg-r", "r", "R")
-}
-
+# Checks the target of a redirect.
+# A criterion must not fail or warn because of a file elsewhere in the hierarchy:
+# a `DESCRIPTION` file that cannot be read, or a path that cannot be used, is not a package.
 is_r_package_dir <- function(path) {
-  isTRUE(is_r_package$testfun[[1]](path))
+  isTRUE(tryCatch(
+    suppressWarnings(is_r_package$testfun[[1]](path)),
+    error = function(e) FALSE
+  ))
+}
+
+# For the `PackagePath:` field, the result must not depend on the working directory:
+# a path that is absolute only on Windows is a relative path elsewhere.
+is_absolute_package_path <- function(x) {
+  if (.Platform$OS.type == "windows") {
+    is_absolute_path(x)
+  } else {
+    grepl("^[/~]", x, useBytes = TRUE)
+  }
 }
 
 # A match of a test function for a root that differs from the directory tested
@@ -29,7 +42,7 @@ rproj_package_root <- function(path) {
     return(FALSE)
   }
 
-  if (is_absolute_path(package_path)) {
+  if (is_absolute_package_path(package_path)) {
     candidate <- package_path
   } else {
     candidate <- file.path(path, package_path)
@@ -39,7 +52,9 @@ rproj_package_root <- function(path) {
     return(redirect_root(candidate))
   }
 
-  warning("Ignoring 'PackagePath: ", package_path, "' in ", path,
+  # The value may be in any encoding, bytes that are not valid are shown as `<xx>`
+  shown <- iconv(package_path, to = "UTF-8", sub = "byte")
+  warning("Ignoring 'PackagePath: ", shown, "' in ", path,
     ": no 'DESCRIPTION' file with a 'Package:' field found in that directory.",
     call. = FALSE
   )
@@ -51,17 +66,20 @@ rproj_package_root <- function(path) {
 subdir_package_root <- function(path) {
   # This runs for every directory of every hierarchy searched:
   # a few stats rule out almost all of them without listing the directory.
-  candidates <- file.path(path, r_package_subdir_names(), "DESCRIPTION")
+  groups <- r_package_subdirs()
+  candidates <- file.path(path, unlist(groups), "DESCRIPTION")
   if (!any(file.exists(candidates))) {
     return(FALSE)
   }
 
   # Matching against the directory listing considers each directory once
   # under its real name, on case-insensitive file systems, too.
-  # Reverse order in the C locale puts `r` before `R`, independent of collation.
-  entries <- list.files(path, pattern = paste(r_package_subdirs(), collapse = "|"))
-  entries <- sort(entries, method = "radix", decreasing = TRUE)
-  subdirs <- lapply(r_package_subdirs(), grep, entries, value = TRUE)
+  # The order within a group is that of its definition, independent of collation.
+  entries <- list.files(path, pattern = paste(names(groups), collapse = "|"))
+  subdirs <- lapply(names(groups), function(pattern) {
+    matched <- grep(pattern, entries, value = TRUE)
+    matched[order(match(matched, groups[[pattern]]))]
+  })
 
   for (subdir in unlist(subdirs)) {
     candidate <- file.path(path, subdir)
@@ -73,7 +91,8 @@ subdir_package_root <- function(path) {
   FALSE
 }
 
-# Returns the `PackagePath:` field of the single .Rproj file in `path`, or NULL
+# Returns the `PackagePath:` field of the single .Rproj file in `path`, or NULL.
+# Hidden files count, as for `is_rstudio_project`.
 rproj_package_path <- function(path) {
   rproj_files <- list_files(path, "[.]Rproj$")
 

@@ -123,11 +123,13 @@ find_root <- function(criterion, path = ".") {
 # returns the root, or NULL if the test function did not match.
 # A `root` attribute of a match names a root that differs from the directory tested.
 matched_root <- function(result, path) {
-  if (!result) {
+  # A result that is not a logical is left to `if ()`, as ever
+  if (result) {
+    root <- attr(result, "root", exact = TRUE)
+  } else {
     return(NULL)
   }
 
-  root <- attr(result, "root", exact = TRUE)
   if (is.null(root)) {
     return(path)
   }
@@ -395,7 +397,7 @@ is_vscode_project <- has_file(".vscode/settings.json")
 #'
 #' 1. the directory itself;
 #' 2. the directory given by the `PackagePath:` field of the RStudio project file (`.Rproj`) in that directory,
-#'    relative to that directory;
+#'    if there is exactly one such file, relative to that directory unless it is an absolute path;
 #' 3. the well-known subdirectories `pkg-r`, `r`, and `R`, in this order.
 #'
 #' The root returned is always the directory of the package, which contains the `DESCRIPTION` file,
