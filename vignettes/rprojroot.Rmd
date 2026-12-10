@@ -85,11 +85,10 @@ Note that `root_file()` is a *function* that works just like `$find_file()`
 but will find the files even if the current working directory is outside your project:
 
 ```{r}
-local({
-  old <- setwd("../..")
-  on.exit(setwd(old))
+withr::with_dir(
+  "../..",
   readLines(root_file("DESCRIPTION"), 3)
-})
+)
 ```
 
 If you know the absolute path of some directory below your project,
@@ -322,11 +321,10 @@ This function can be used even if we later change the working directory to somew
 
 ```{r eval = (Sys.getenv("IN_PKGDOWN") != "")}
 # Print the size of the namespace file, working directory outside the project
-local({
-  old <- setwd("../..")
-  on.exit(setwd(old))
+withr::with_dir(
+  "../..",
   file.size(F("NAMESPACE"))
-})
+)
 ```
 
 The `make_fix_file()` member function also accepts an optional `path` argument,
