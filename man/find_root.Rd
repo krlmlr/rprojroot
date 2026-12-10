@@ -20,7 +20,11 @@ The start directory.}
 }
 \value{
 The normalized path of the root as specified by the search criterion.
-Throws an error if no root is found
+This is the first directory in the hierarchy that matches the criterion,
+or the path returned by the test function of the criterion
+if it names a root that differs from the directory tested,
+see the \code{testfun} argument of \code{\link[=root_criterion]{root_criterion()}}.
+Throws an error if no root is found.
 }
 \description{
 A \emph{root} is defined as a directory that contains a regular file

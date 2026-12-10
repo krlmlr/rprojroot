@@ -9,6 +9,12 @@
 #' the `criterion` and `path` arguments are ignored,
 #' and `...` is forwarded to [file.path()].
 #'
+#' `find_package_root_file()` uses the [is_r_package] criterion.
+#' It also finds a package that lives in a subdirectory of a multi-language repository,
+#' e.g., a repository that contains an R package, a Python package and a JavaScript library side by side.
+#' The paths are then relative to the directory of the package, not to the root of the repository.
+#' See [criteria] for the directories consulted.
+#'
 #' @param criterion `[root_criterion]`\cr
 #'   A criterion, one of the predefined [criteria]
 #'   or created by [root_criterion()].

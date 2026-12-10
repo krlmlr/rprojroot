@@ -3,14 +3,20 @@
     Code
       format(is_r_package)
     Output
-      [1] "Root criterion: contains a file 'DESCRIPTION' with contents matching '^Package: '"
+      [1] "Root criterion: one of"                                                                 
+      [2] "- contains a file 'DESCRIPTION' with contents matching '^Package: '"                    
+      [3] "- contains an RStudio project file with a 'PackagePath:' field pointing to an R package"
+      [4] "- contains an R package in a subdirectory `pkg-r`, `r`, or `R`"                         
 
 ---
 
     Code
       is_r_package
     Output
-      Root criterion: contains a file 'DESCRIPTION' with contents matching '^Package: '
+      Root criterion: one of
+      - contains a file 'DESCRIPTION' with contents matching '^Package: '
+      - contains an RStudio project file with a 'PackagePath:' field pointing to an R package
+      - contains an R package in a subdirectory `pkg-r`, `r`, or `R`
 
 ---
 
@@ -48,7 +54,10 @@
       Root criterion: contains a file '.vscode/settings.json'
       
       $is_r_package
-      Root criterion: contains a file 'DESCRIPTION' with contents matching '^Package: '
+      Root criterion: one of
+      - contains a file 'DESCRIPTION' with contents matching '^Package: '
+      - contains an RStudio project file with a 'PackagePath:' field pointing to an R package
+      - contains an R package in a subdirectory `pkg-r`, `r`, or `R`
       
       $is_remake_project
       Root criterion: contains a file 'remake.yml'
@@ -102,7 +111,7 @@
       List of 13
        $ is_rstudio_project   : chr "Root criterion: contains a file matching '[.]Rproj$' with contents matching '^Version: ' in the first line"
        $ is_vscode_project    : chr "Root criterion: contains a file '.vscode/settings.json'"
-       $ is_r_package         : chr "Root criterion: contains a file 'DESCRIPTION' with contents matching '^Package: '"
+       $ is_r_package         : chr [1:4] "Root criterion: one of" "- contains a file 'DESCRIPTION' with contents matching '^Package: '" "- contains an RStudio project file with a 'PackagePath:' field pointing to an R package" "- contains an R package in a subdirectory `pkg-r`, `r`, or `R`"
        $ is_remake_project    : chr "Root criterion: contains a file 'remake.yml'"
        $ is_pkgdown_project   : chr [1:7] "Root criterion: one of" "- contains a file '_pkgdown.yml'" "- contains a file '_pkgdown.yaml'" "- contains a file 'pkgdown/_pkgdown.yml'" ...
        $ is_renv_project      : chr "Root criterion: contains a file 'renv.lock' with contents matching '\"Packages\":\\s*\\{'"
@@ -121,6 +130,8 @@
     Output
       Root criterion: one of
       - contains a file 'DESCRIPTION' with contents matching '^Package: '
+      - contains an RStudio project file with a 'PackagePath:' field pointing to an R package
+      - contains an R package in a subdirectory `pkg-r`, `r`, or `R`
       - contains a file matching '[.]Rproj$' with contents matching '^Version: ' in the first line
 
 # is_renv_project prints regex-friendly-ish text

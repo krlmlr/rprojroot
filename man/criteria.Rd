@@ -59,7 +59,27 @@ This is a collection of commonly used root criteria.
 
 \code{is_vscode_project} looks for a \code{.vscode/settings.json} file.
 
-\code{is_r_package} looks for a \code{DESCRIPTION} file.
+\code{is_r_package} looks for an R package:
+a directory with a \code{DESCRIPTION} file that has a \verb{Package:} field.
+It also finds a package that lives in a subdirectory of a multi-language repository,
+e.g., a repository that contains an R package, a Python package and a JavaScript library side by side.
+For each directory in the hierarchy, the following are consulted in order:
+\enumerate{
+\item the directory itself;
+\item the directory given by the \verb{PackagePath:} field of the RStudio project file (\code{.Rproj}) in that directory,
+relative to that directory;
+\item the well-known subdirectories \code{pkg-r}, \code{r}, and \code{R}, in this order.
+}
+
+The root returned is always the directory of the package, which contains the \code{DESCRIPTION} file,
+also if the criterion matched for its parent directory.
+The well-known subdirectories are a convention shared with the \pkg{pkgdepends} package:
+a repository that can be installed with \code{pak::pkg_install("owner/repo")}
+can also be developed from the root of the repository.
+A \verb{PackagePath:} field that does not point to an R package is ignored with a warning,
+and so are the project files in a directory with more than one of them if any has that field.
+Use \code{has_file("DESCRIPTION", contents = "^Package: ")} for a criterion that consults only the directories themselves,
+the behavior of rprojroot 2.1.1 and earlier.
 
 \code{is_remake_project} looks for a \code{remake.yml} file.
 

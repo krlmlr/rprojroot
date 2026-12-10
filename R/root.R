@@ -73,7 +73,11 @@ print.root_criterion <- function(x, ...) {
 #'
 #' @inheritParams find_root_file
 #' @return The normalized path of the root as specified by the search criterion.
-#'   Throws an error if no root is found
+#'   This is the first directory in the hierarchy that matches the criterion,
+#'   or the path returned by the test function of the criterion
+#'   if it names a root that differs from the directory tested,
+#'   see the `testfun` argument of [root_criterion()].
+#'   Throws an error if no root is found.
 #'
 #' @examples
 #' \dontrun{
@@ -94,8 +98,9 @@ find_root <- function(criterion, path = ".") {
 
   for (i in seq_len(.MAX_DEPTH)) {
     for (f in criterion$testfun) {
-      if (f(path)) {
-        return(path)
+      root <- matched_root(f(path), path)
+      if (!is.null(root)) {
+        return(root)
       }
     }
 
@@ -113,6 +118,17 @@ find_root <- function(criterion, path = ".") {
 }
 
 .MAX_DEPTH <- 100L
+
+# Interprets the result of a test function called for `path`:
+# returns the root, or NULL if the test function did not match.
+# A string names a root that differs from the directory tested.
+matched_root <- function(result, path) {
+  if (is.character(result) && length(result) == 1 && !is.na(result)) {
+    return(result)
+  }
+
+  if (result) path else NULL
+}
 
 get_start_path <- function(path, subdirs) {
   # Errors from evaluating the caller's `path` are not ours to replace
@@ -173,7 +189,7 @@ is_fs_root <- function(path) {
 #' @export
 get_root_desc <- function(criterion, path) {
   for (i in seq_along(criterion$testfun)) {
-    if (criterion$testfun[[i]](path)) {
+    if (!is.null(matched_root(criterion$testfun[[i]](path), path))) {
       return(criterion$desc[[i]])
     }
   }
@@ -356,11 +372,39 @@ is_rstudio_project <- has_file_pattern("[.]Rproj$", contents = "^Version: ", n =
 is_vscode_project <- has_file(".vscode/settings.json")
 
 #' @details
-#' `is_r_package` looks for a `DESCRIPTION` file.
+#' `is_r_package` looks for an R package:
+#' a directory with a `DESCRIPTION` file that has a `Package:` field.
+#' It also finds a package that lives in a subdirectory of a multi-language repository,
+#' e.g., a repository that contains an R package, a Python package and a JavaScript library side by side.
+#' For each directory in the hierarchy, the following are consulted in order:
+#'
+#' 1. the directory itself;
+#' 2. the directory given by the `PackagePath:` field of the RStudio project file (`.Rproj`) in that directory,
+#'    relative to that directory;
+#' 3. the well-known subdirectories `pkg-r`, `r`, and `R`, in this order.
+#'
+#' The root returned is always the directory of the package, which contains the `DESCRIPTION` file,
+#' also if the criterion matched for its parent directory.
+#' The well-known subdirectories are a convention shared with the \pkg{pkgdepends} package:
+#' a repository that can be installed with `pak::pkg_install("owner/repo")`
+#' can also be developed from the root of the repository.
+#' A `PackagePath:` field that does not point to an R package is ignored with a warning,
+#' and so are the project files in a directory with more than one of them if any has that field.
+#' Use `has_file("DESCRIPTION", contents = "^Package: ")` for a criterion that consults only the directories themselves,
+#' the behavior of rprojroot 2.1.1 and earlier.
 #'
 #' @rdname criteria
 #' @export
-is_r_package <- has_file("DESCRIPTION", contents = "^Package: ")
+is_r_package <-
+  has_file("DESCRIPTION", contents = "^Package: ") |
+    root_criterion(
+      rproj_package_root,
+      "contains an RStudio project file with a 'PackagePath:' field pointing to an R package"
+    ) |
+    root_criterion(
+      subdir_package_root,
+      "contains an R package in a subdirectory `pkg-r`, `r`, or `R`"
+    )
 
 #' @details
 #' `is_remake_project` looks for a `remake.yml` file.

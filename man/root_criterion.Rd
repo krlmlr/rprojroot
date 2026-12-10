@@ -38,6 +38,10 @@ has_basename(basename, subdir = NULL)
 A function with one parameter that returns \code{TRUE}
 if the directory specified by this parameter is the project root,
 and \code{FALSE} otherwise.
+If the project root differs from the directory tested,
+e.g., if a subdirectory of that directory is the root,
+the function returns the absolute path of the root as a string instead of \code{TRUE}.
+This path is then returned by \code{\link[=find_root]{find_root()}} as is.
 Can also be a list of such functions.}
 
 \item{desc}{\verb{[character]}\cr
