@@ -42,18 +42,29 @@ rproj_package_root <- function(path) {
     return(FALSE)
   }
 
-  if (is_absolute_package_path(package_path)) {
-    candidate <- package_path
-  } else {
-    candidate <- file.path(path, package_path)
-  }
+  # The value may be in any encoding.
+  # Depending on the platform and the version of R, building the path can fail for it.
+  candidate <- tryCatch(
+    if (is_absolute_package_path(package_path)) {
+      package_path
+    } else {
+      file.path(path, package_path)
+    },
+    error = function(e) NULL
+  )
 
-  if (is_r_package_dir(candidate)) {
+  if (!is.null(candidate) && is_r_package_dir(candidate)) {
     return(redirect_root(candidate))
   }
 
-  # The value may be in any encoding, bytes that are not valid are shown as `<xx>`
-  shown <- iconv(package_path, to = "UTF-8", sub = "byte")
+  # Bytes that are not valid in the native encoding are shown as `<xx>`
+  shown <- tryCatch(
+    iconv(package_path, to = "UTF-8", sub = "byte"),
+    error = function(e) NA_character_
+  )
+  if (is.na(shown)) {
+    shown <- "<invalid>"
+  }
   warning("Ignoring 'PackagePath: ", shown, "' in ", path,
     ": no 'DESCRIPTION' file with a 'Package:' field found in that directory.",
     call. = FALSE
