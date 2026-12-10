@@ -268,7 +268,8 @@ test_that("a test function can name the root in an attribute", {
 test_that("a string returned by a test function is not a root", {
   dir <- withr::local_tempdir()
   criterion <- root_criterion(function(path) "elsewhere", "returns a string")
-  expect_error(find_root(criterion, dir), "not interpretable as logical")
+  # The message comes from base R and is translated
+  expect_error(find_root(criterion, dir))
 })
 
 test_that("test functions can be evaluated directly by external callers", {
@@ -320,4 +321,118 @@ test_that("`r` wins over `R` if both exist", {
   # A directory that is not a package does not hide the other one
   unlink(file.path(dir, "r", "DESCRIPTION"))
   expect_identical(find_package_root_file(path = dir), file.path(dir, "R"))
+})
+
+test_that("the well-known names and patterns agree", {
+  names <- r_package_subdir_names()
+  matches <- vapply(names, function(name) any(vapply(r_package_subdirs(), grepl, logical(1), name)), logical(1))
+  expect_true(all(matches))
+})
+
+test_that("a regular file named `R` is ignored", {
+  dir <- withr::local_tempdir()
+  writeLines("Package: file", file.path(dir, "R"))
+  expect_no_warning(
+    expect_error(find_package_root_file(path = dir), "No root directory found")
+  )
+})
+
+test_that("an unreadable .Rproj file is ignored", {
+  dir <- local_monorepo()
+  linked <- tryCatch(
+    suppressWarnings(file.symlink(file.path(dir, "nowhere"), file.path(dir, "dangling.Rproj"))),
+    error = function(e) FALSE
+  )
+  skip_if_not(isTRUE(linked), "Can't create symbolic links")
+
+  expect_no_warning(path <- find_package_root_file(path = dir))
+  expect_equal(path, file.path(dir, "pkg-r"))
+  expect_no_warning(desc <- get_root_desc(is_r_package, dir))
+  expect_equal(desc, is_r_package$desc[[3]])
+})
+
+test_that("an .Rproj file in another encoding is read as bytes", {
+  dir <- local_monorepo()
+  latin1 <- as.raw(c(0x63, 0x61, 0x66, 0xe9))
+  writeBin(
+    c(charToRaw("Version: 1.0\nProjectName: "), latin1, charToRaw("\nPackagePath: pkg-r\n")),
+    file.path(dir, "isolated.Rproj")
+  )
+  expect_no_warning(desc <- get_root_desc(is_r_package, dir))
+  expect_equal(desc, is_r_package$desc[[2]])
+  expect_no_warning(path <- find_package_root_file(path = dir))
+  expect_equal(path, file.path(dir, "pkg-r"))
+
+  # A value in another encoding is kept, it only fails to name a package here
+  writeBin(
+    c(charToRaw("Version: 1.0\nPackagePath: "), latin1, charToRaw("\n")),
+    file.path(dir, "isolated.Rproj")
+  )
+  warnings <- list()
+  path <- withCallingHandlers(
+    find_package_root_file(path = dir),
+    warning = function(w) {
+      warnings <<- c(warnings, list(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_equal(path, file.path(dir, "pkg-r"))
+  expect_length(warnings, 1)
+  expect_match(conditionMessage(warnings[[1]]), "Ignoring 'PackagePath: ", fixed = TRUE, useBytes = TRUE)
+})
+
+test_that("a binary .Rproj file is ignored", {
+  dir <- local_monorepo()
+  writeBin(as.raw(c(0:255, 0, 10, 255, 254, 0)), file.path(dir, "isolated.Rproj"))
+  expect_no_warning(path <- find_package_root_file(path = dir))
+  expect_equal(path, file.path(dir, "pkg-r"))
+})
+
+test_that("an absolute `PackagePath:` is used as is", {
+  other <- local_monorepo(subdir = "rpkg")
+  dir <- withr::local_tempdir()
+  writeLines(
+    c("Version: 1.0", paste0("PackagePath: ", file.path(other, "rpkg"))),
+    file.path(dir, "project.Rproj")
+  )
+  expect_no_warning(path <- find_package_root_file(path = dir))
+  expect_equal(path, file.path(other, "rpkg"))
+})
+
+test_that("`PackagePath: .` with a package at the top is harmless", {
+  dir <- withr::local_tempdir()
+  writeLines("Package: top", file.path(dir, "DESCRIPTION"))
+  writeLines(c("Version: 1.0", "PackagePath: ."), file.path(dir, "top.Rproj"))
+  dir <- pkg_path(dir)
+
+  expect_no_warning(path <- find_package_root_file(path = dir))
+  expect_equal(path, dir)
+  expect_no_warning(desc <- get_root_desc(is_r_package, dir))
+  expect_equal(desc, is_r_package$desc[[1]])
+})
+
+test_that("the `root` attribute is validated", {
+  dir <- withr::local_tempdir()
+  for (root in list(1, "relative/path", c("/a", "/b"), NA_character_)) {
+    criterion <- root_criterion(
+      eval(bquote(function(path) structure(TRUE, root = .(root)))),
+      "has an invalid root"
+    )
+    expect_error(find_root(criterion, dir), "must be a single absolute path")
+    expect_error(get_root_desc(criterion, dir), "must be a single absolute path")
+  }
+})
+
+test_that("a composite as used by the here package finds the package first", {
+  dir <- local_monorepo(subdir = "r")
+  dir.create(file.path(dir, ".git"))
+  dir.create(file.path(dir, "analysis"))
+
+  criterion <- has_file(".here") | is_rstudio_project | is_r_package | is_vcs_root
+
+  expect_equal(find_root(criterion, file.path(dir, "analysis")), file.path(dir, "r"))
+  expect_equal(find_root(is_vcs_root, file.path(dir, "analysis")), dir)
+
+  file.create(file.path(dir, ".here"))
+  expect_equal(find_root(criterion, file.path(dir, "analysis")), dir)
 })

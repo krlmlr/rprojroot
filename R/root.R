@@ -123,12 +123,23 @@ find_root <- function(criterion, path = ".") {
 # returns the root, or NULL if the test function did not match.
 # A `root` attribute of a match names a root that differs from the directory tested.
 matched_root <- function(result, path) {
-  if (result) {
-    root <- attr(result, "root", exact = TRUE)
-    if (is.null(root)) path else root
-  } else {
-    NULL
+  if (!result) {
+    return(NULL)
   }
+
+  root <- attr(result, "root", exact = TRUE)
+  if (is.null(root)) {
+    return(path)
+  }
+
+  if (!is.character(root) || length(root) != 1 || is.na(root) || !is_absolute_path(root)) {
+    stop(
+      "The `root` attribute of the result of a test function must be a single absolute path.",
+      call. = FALSE
+    )
+  }
+
+  root
 }
 
 get_start_path <- function(path, subdirs) {
@@ -187,6 +198,9 @@ is_fs_root <- function(path) {
 #' @rdname find_root
 #' @description `get_root_desc()` returns the description of the criterion for a root path.
 #'   This is especially useful for composite root criteria created with [|.root_criterion()].
+#'   Its `path` is the directory tested.
+#'   For a criterion that names a root that differs from the directory tested, such as [is_r_package],
+#'   the root returned by `find_root()` need not itself satisfy the criterion.
 #' @export
 get_root_desc <- function(criterion, path) {
   for (i in seq_along(criterion$testfun)) {
@@ -389,6 +403,11 @@ is_vscode_project <- has_file(".vscode/settings.json")
 #' The well-known subdirectories are a convention shared with the \pkg{pkgdepends} package:
 #' a repository that can be installed with `pak::pkg_install("owner/repo")`
 #' can also be developed from the root of the repository.
+#' A package in a directory named `pkg-r`, `r`, or `R` is therefore found from its parent directory and from its siblings,
+#' also if it is unrelated to the start directory or nested inside another package below it,
+#' e.g., `inst/R/DESCRIPTION` when starting in `inst/`.
+#' In a composite criterion built with `|`, `is_r_package` matches at such a parent directory before later criteria are consulted:
+#' `is_r_package | is_git_root` returns the package directory where `is_git_root` alone returns the root of the repository.
 #' A `PackagePath:` field that does not point to an R package is ignored with a warning,
 #' and so are the project files in a directory with more than one of them if any has that field.
 #' Use `has_file("DESCRIPTION", contents = "^Package: ")` for a criterion that consults only the directories themselves,
