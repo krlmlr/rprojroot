@@ -397,7 +397,8 @@ is_vscode_project <- has_file(".vscode/settings.json")
 #'
 #' 1. the directory itself;
 #' 2. the directory given by the `PackagePath:` field of the RStudio project file (`.Rproj`) in that directory,
-#'    if there is exactly one such file, relative to that directory unless it is an absolute path;
+#'    if there is exactly one such file, relative to that directory unless it is an absolute path
+#'    (outside Windows, only a path that starts with `/` or `~`);
 #' 3. the well-known subdirectories `pkg-r`, `r`, and `R`, in this order.
 #'
 #' The root returned is always the directory of the package, which contains the `DESCRIPTION` file,

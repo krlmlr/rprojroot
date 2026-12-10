@@ -67,7 +67,8 @@ For each directory in the hierarchy, the following are consulted in order:
 \enumerate{
 \item the directory itself;
 \item the directory given by the \verb{PackagePath:} field of the RStudio project file (\code{.Rproj}) in that directory,
-if there is exactly one such file, relative to that directory unless it is an absolute path;
+if there is exactly one such file, relative to that directory unless it is an absolute path
+(outside Windows, only a path that starts with \code{/} or \code{~});
 \item the well-known subdirectories \code{pkg-r}, \code{r}, and \code{R}, in this order.
 }
 

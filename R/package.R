@@ -4,6 +4,8 @@
 # in the order in which they are consulted.
 # Each element is named by the regular expression that is matched against a directory listing,
 # and holds the names it matches, for a cheap check before listing a directory.
+# Each pattern must match exactly the names listed for it:
+# the existence check uses the names, the listing uses the patterns.
 # The convention is shared with the pkgdepends package.
 r_package_subdirs <- function() {
   list("^pkg-r$" = "pkg-r", "^[rR]$" = c("r", "R"))
@@ -65,6 +67,14 @@ rproj_package_root <- function(path) {
   if (is.na(shown)) {
     shown <- "<invalid>"
   }
+  if (is.null(candidate)) {
+    warning("Ignoring 'PackagePath: ", shown, "' in ", path,
+      ": cannot be used as a path in this session.",
+      call. = FALSE
+    )
+    return(FALSE)
+  }
+
   warning("Ignoring 'PackagePath: ", shown, "' in ", path,
     ": no 'DESCRIPTION' file with a 'Package:' field found in that directory.",
     call. = FALSE

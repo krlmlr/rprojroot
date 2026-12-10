@@ -268,9 +268,6 @@ test_that("a test function can name the root in an attribute", {
 test_that("a string returned by a test function is not a root", {
   dir <- withr::local_tempdir()
   criterion <- root_criterion(function(path) "elsewhere", "returns a string")
-  # The message comes from base R and is translated
-  # Warns if `LC_ALL` is set to the C locale, where messages are in English anyway
-  suppressWarnings(withr::local_language("en"))
   expect_error(find_root(criterion, dir), "not interpretable as logical")
 })
 
@@ -367,7 +364,9 @@ test_that("an .Rproj file in another encoding is read as bytes", {
   expect_no_warning(path <- find_package_root_file(path = dir))
   expect_equal(path, file.path(dir, "pkg-r"))
 
-  # A value in another encoding is kept, it only fails to name a package here
+  # A value in another encoding is kept, it only fails to name a package here.
+  # Depending on the platform and the version of R, it cannot even be used as a path,
+  # and the reason given in the warning differs.
   writeBin(
     c(charToRaw("Version: 1.0\nPackagePath: "), latin1, charToRaw("\n")),
     file.path(dir, "isolated.Rproj")
@@ -382,7 +381,7 @@ test_that("an .Rproj file in another encoding is read as bytes", {
   )
   expect_equal(path, file.path(dir, "pkg-r"))
   expect_length(warnings, 1)
-  expect_match(conditionMessage(warnings[[1]]), "Ignoring 'PackagePath: ", fixed = TRUE, useBytes = TRUE)
+  expect_true(startsWith(conditionMessage(warnings[[1]]), "Ignoring 'PackagePath: "))
 })
 
 test_that("a binary .Rproj file is ignored", {
