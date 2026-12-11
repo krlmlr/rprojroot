@@ -1,15 +1,11 @@
 # Submits the package to CRAN with the reusable workflow of krlmlr/r-release-actions.
 # It builds nothing: it uploads the tarball that a green run of R-CMD-check.yaml on the same commit built, checked and uploaded.
 # That run is one dispatched on the same commit with `cran-submission` on:
-# `gh workflow run R-CMD-check.yaml --repo krlmlr/rprojroot --ref <branch> -f cran-submission=true`.
+# `gh workflow run R-CMD-check.yaml --repo r-lib/rprojroot --ref <branch> -f cran-submission=true`.
 # Dispatch it after the push: a push run and a dispatch run of the same commit share a concurrency group, and the later one cancels the earlier one.
 # Dispatch it by hand on the release branch, or on `main` for a fix made there:
-# `gh workflow run cran-submission.yaml --repo krlmlr/rprojroot --ref <branch> [-f dry-run=true]`.
-# Only on krlmlr/rprojroot, the fork that releases rprojroot: anywhere else, r-lib/rprojroot included, the job is skipped.
-# The branch, the run of R-CMD-check.yaml and the checklist pull request are the fork's, and the draft release and the attempt comments are written there.
-# Nothing is written to r-lib/rprojroot: the last job (`report`, or `upload` on a dry run) only prints commands that would bring it in line by hand.
-# The release's commits reach r-lib/rprojroot afterwards, when the fork's `main` lands there.
-# The README of krlmlr/r-release-actions describes what each job does, what it expects from the package, and, under "Releasing from a fork", what a fork does.
+# `gh workflow run cran-submission.yaml --repo r-lib/rprojroot --ref <branch> [-f dry-run=true]`.
+# The README of krlmlr/r-release-actions describes what each job does and what it expects from the package.
 on:
   workflow_dispatch:
     inputs:
@@ -28,7 +24,6 @@ permissions: {}
 
 jobs:
   submit:
-    if: github.repository == 'krlmlr/rprojroot'
     uses: krlmlr/r-release-actions/.github/workflows/cran-submission.yaml@main
     permissions:
       actions: read
