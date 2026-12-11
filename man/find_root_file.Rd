@@ -46,6 +46,12 @@ The \code{...} argument is expected to contain a path relative to the root.
 If the first path component passed to \code{...} is already an absolute path,
 the \code{criterion} and \code{path} arguments are ignored,
 and \code{...} is forwarded to \code{\link[=file.path]{file.path()}}.
+
+\code{find_package_root_file()} uses the \link{is_r_package} criterion.
+It also finds a package that lives in a subdirectory of a multi-language repository,
+e.g., a repository that contains an R package, a Python package and a JavaScript library side by side.
+The paths are then relative to the directory of the package, not to the root of the repository.
+See \link{criteria} for the directories consulted.
 }
 \examples{
 \dontrun{

@@ -36,6 +36,11 @@ make_fix_root_file <- function(criterion, path, subdir = NULL) {
 #'   A function with one parameter that returns `TRUE`
 #'   if the directory specified by this parameter is the project root,
 #'   and `FALSE` otherwise.
+#'   If the project root differs from the directory tested,
+#'   e.g., if a subdirectory of that directory is the root,
+#'   the function returns `TRUE` with an attribute `root`,
+#'   a string with the absolute path of the root: `structure(TRUE, root = <path>)`.
+#'   This path is then returned by [find_root()] as is.
 #'   Can also be a list of such functions.
 #' @param desc `[character]`\cr
 #'   A textual description of the test criterion, of the same length as `testfun`.
