@@ -238,7 +238,7 @@ jobs:
     steps:
       # The scripts are served with the kit's actions, not copied into the repository.
       - name: Locate the revdep scripts
-        uses: cynkra/cynkratemplate/.github/actions/revdep-scripts@claude/revdep2-tooling-dep
+        uses: cynkra/cynkratemplate/.github/actions/revdep-scripts@main
 
       - name: Check out the ref under test
         uses: actions/checkout@v7
@@ -389,7 +389,7 @@ jobs:
     steps:
       # The scripts are served with the kit's actions, not copied into the repository.
       - name: Locate the revdep scripts
-        uses: cynkra/cynkratemplate/.github/actions/revdep-scripts@claude/revdep2-tooling-dep
+        uses: cynkra/cynkratemplate/.github/actions/revdep-scripts@main
 
       - name: Check out the ref under test
         uses: actions/checkout@v7
@@ -524,7 +524,7 @@ jobs:
     steps:
       # The scripts are served with the kit's actions, not copied into the repository.
       - name: Locate the revdep scripts
-        uses: cynkra/cynkratemplate/.github/actions/revdep-scripts@claude/revdep2-tooling-dep
+        uses: cynkra/cynkratemplate/.github/actions/revdep-scripts@main
 
       - name: Check out the ref under test
         uses: actions/checkout@v7
@@ -802,7 +802,7 @@ jobs:
     steps:
       # The scripts are served with the kit's actions, not copied into the repository.
       - name: Locate the revdep scripts
-        uses: cynkra/cynkratemplate/.github/actions/revdep-scripts@claude/revdep2-tooling-dep
+        uses: cynkra/cynkratemplate/.github/actions/revdep-scripts@main
 
       - name: Check out the ref under test
         uses: actions/checkout@v7
