@@ -59,7 +59,33 @@ This is a collection of commonly used root criteria.
 
 \code{is_vscode_project} looks for a \code{.vscode/settings.json} file.
 
-\code{is_r_package} looks for a \code{DESCRIPTION} file.
+\code{is_r_package} looks for an R package:
+a directory with a \code{DESCRIPTION} file that has a \verb{Package:} field.
+It also finds a package that lives in a subdirectory of a multi-language repository,
+e.g., a repository that contains an R package, a Python package and a JavaScript library side by side.
+For each directory in the hierarchy, the following are consulted in order:
+\enumerate{
+\item the directory itself;
+\item the directory given by the \verb{PackagePath:} field of the RStudio project file (\code{.Rproj}) in that directory,
+if there is exactly one such file, relative to that directory unless it is an absolute path
+(outside Windows, only a path that starts with \code{/} or \code{~});
+\item the well-known subdirectories \code{pkg-r}, \code{r}, and \code{R}, in this order.
+}
+
+The root returned is always the directory of the package, which contains the \code{DESCRIPTION} file,
+also if the criterion matched for its parent directory.
+The well-known subdirectories are a convention shared with the \pkg{pkgdepends} package:
+a repository that can be installed with \code{pak::pkg_install("owner/repo")}
+can also be developed from the root of the repository.
+A package in a directory named \code{pkg-r}, \code{r}, or \code{R} is therefore found from its parent directory and from its siblings,
+also if it is unrelated to the start directory or nested inside another package below it,
+e.g., \code{inst/R/DESCRIPTION} when starting in \verb{inst/}.
+In a composite criterion built with \code{|}, \code{is_r_package} matches at such a parent directory before later criteria are consulted:
+\code{is_r_package | is_git_root} returns the package directory where \code{is_git_root} alone returns the root of the repository.
+A \verb{PackagePath:} field that does not point to an R package is ignored with a warning,
+and so are the project files in a directory with more than one of them if any has that field.
+Use \code{has_file("DESCRIPTION", contents = "^Package: ")} for a criterion that consults only the directories themselves,
+the behavior of rprojroot 2.1.1 and earlier.
 
 \code{is_remake_project} looks for a \code{remake.yml} file.
 

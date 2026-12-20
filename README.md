@@ -75,7 +75,10 @@ With `pkg` as working directory, the function works like [`file.path()`](https:/
 ``` r
 setwd(pkg)
 is_r_package
-#> Root criterion: contains a file 'DESCRIPTION' with contents matching '^Package: '
+#> Root criterion: one of
+#> - contains a file 'DESCRIPTION' with contents matching '^Package: '
+#> - contains an RStudio project file with a 'PackagePath:' field pointing to an R package
+#> - contains an R package in a subdirectory `pkg-r`, `r`, or `R`
 is_r_package$find_file()
 #> [1] "/tmp/RtmpXXXXXX/demopkg"
 is_r_package$find_file("tests", "testthat")
