@@ -87,6 +87,10 @@ path <- root$find_file()
 readLines(root$find_file(path, "DESCRIPTION"), 3)
 ```
 
+The path components are joined with `file.path()` as is, without normalizing them:
+an empty string yields a doubled separator, and `..` is kept.
+See `?find_root_file` for the details and for ways to tidy the result.
+
 You can also construct an accessor to your root using the `root$make_fix_file()` function:
 
 ```{r}
