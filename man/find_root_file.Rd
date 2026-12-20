@@ -20,8 +20,8 @@ find_testthat_root_file(..., path = ".")
 }
 \arguments{
 \item{...}{\verb{[character]}\cr
-Further path components passed to \code{\link[=file.path]{file.path()}}.
-All arguments must be the same length or length one.}
+Further path components passed to \code{\link[=file.path]{file.path()}} as is, see "Details".
+All arguments must be the same length or length one, the latter are recycled.}
 
 \item{criterion}{\verb{[root_criterion]}\cr
 A criterion, one of the predefined \link{criteria}
@@ -46,6 +46,16 @@ The \code{...} argument is expected to contain a path relative to the root.
 If the first path component passed to \code{...} is already an absolute path,
 the \code{criterion} and \code{path} arguments are ignored,
 and \code{...} is forwarded to \code{\link[=file.path]{file.path()}}.
+
+The path components are used as is:
+they are joined with \code{\link[=file.path]{file.path()}}, and neither normalized nor checked for existence.
+An empty string yields a doubled separator: \code{find_root_file("a", "", "b")} ends in \verb{a//b}.
+Existing separators and \code{..} components are kept.
+A zero-length argument such as \code{NULL} or \code{character()} is not dropped:
+among arguments of length one, it makes the result \code{character(0)}.
+For a tidy path, clean up the components before the call or pass the result on:
+\code{fs::path_tidy()} removes doubled separators, \code{fs::path_norm()} also resolves \code{..},
+and \code{\link[=normalizePath]{normalizePath()}} does both for a path that exists.
 }
 \examples{
 \dontrun{
