@@ -431,3 +431,83 @@ test_that("stops if depth reached", {
 test_that("is_renv_project prints regex-friendly-ish text", {
   expect_snapshot(is_renv_project)
 })
+
+test_that("no root found has its own class through every entry point", {
+  path <- tempfile("rprojroot")
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE))
+  # Search the start directory only, independent of what is above it
+  local_mocked_bindings(is_fs_root = function(x) TRUE)
+  never <- root_criterion(function(path) FALSE, "never")
+
+  expect_no_root <- function(code) {
+    cnd <- tryCatch(code, rprojroot_error_no_root = identity)
+    expect_s3_class(
+      cnd,
+      c("rprojroot_error_no_root", "simpleError", "error", "condition"),
+      exact = TRUE
+    )
+    expect_null(conditionCall(cnd))
+  }
+
+  expect_no_root(find_root(never, path = path))
+  expect_no_root(find_root_file("a", criterion = never, path = path))
+  expect_no_root(never$find_file("a", path = path))
+  expect_no_root(never$make_fix_file(path))
+  expect_no_root(find_rstudio_root_file("a", path = path))
+  expect_no_root(find_package_root_file("a", path = path))
+  expect_no_root(find_remake_root_file("a", path = path))
+  expect_no_root(find_testthat_root_file("a", path = path))
+})
+
+test_that("no root found keeps its message and is still an error", {
+  path <- tempfile("rprojroot")
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE))
+  local_mocked_bindings(is_fs_root = function(x) TRUE)
+  never <- root_criterion(function(path) FALSE, "never")
+
+  cnd <- tryCatch(find_root(never, path = path), error = identity)
+  expect_s3_class(cnd, "rprojroot_error_no_root")
+  expect_identical(
+    conditionMessage(cnd),
+    paste0(
+      "No root directory found in ", normalizePath(path, winslash = "/"),
+      " or its parent directories. Root criterion: never"
+    )
+  )
+})
+
+test_that("exceeding the maximum depth has a more specific class", {
+  # Never stop at the file system root, so that the depth limit is reached
+  local_mocked_bindings(is_fs_root = function(x) FALSE)
+  never <- root_criterion(function(path) FALSE, "never")
+
+  cnd <- tryCatch(find_root(never), rprojroot_error_max_depth = identity)
+  expect_s3_class(
+    cnd,
+    c("rprojroot_error_max_depth", "rprojroot_error_no_root", "simpleError", "error", "condition"),
+    exact = TRUE
+  )
+  expect_null(conditionCall(cnd))
+  expect_match(conditionMessage(cnd), "^Maximum search of 100 exceeded[.] Last path: ")
+
+  expect_s3_class(
+    tryCatch(never$find_file("a"), rprojroot_error_no_root = identity),
+    "rprojroot_error_max_depth"
+  )
+})
+
+test_that("other failures don't have the class for no root found", {
+  cnd <- tryCatch(
+    find_root(is_r_package, path = file.path(tempfile("rprojroot"), "definitelynot")),
+    error = identity
+  )
+  expect_s3_class(cnd, "simpleError")
+  expect_false(inherits(cnd, "rprojroot_error_no_root"))
+
+  broken <- root_criterion(function(path) stop("broken criterion"), "broken")
+  cnd <- tryCatch(find_root(broken), error = identity)
+  expect_identical(conditionMessage(cnd), "broken criterion")
+  expect_false(inherits(cnd, "rprojroot_error_no_root"))
+})

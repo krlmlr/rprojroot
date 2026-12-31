@@ -36,6 +36,11 @@ Starting from the working directory, the \code{find_root()} function searches fo
 If a root is found, the \code{...} arguments are used to construct a path;
 thus, if no extra arguments are given, the root is returned.
 If no root is found, an error is thrown.
+This error has class \code{rprojroot_error_no_root},
+other failures, such as a start \code{path} that cannot be resolved, do not have this class.
+If the search stops because it exceeds its maximum depth,
+the error additionally has class \code{rprojroot_error_max_depth}.
+To fall back if there is no root, use \code{tryCatch(find_root(criterion), rprojroot_error_no_root = function(e) NULL)}.
 }
 \examples{
 \dontrun{
