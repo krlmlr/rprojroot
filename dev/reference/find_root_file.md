@@ -25,8 +25,9 @@ find_testthat_root_file(..., path = ".")
 
   `[character]`  
   Further path components passed to
-  [`file.path()`](https://rdrr.io/r/base/file.path.html). All arguments
-  must be the same length or length one.
+  [`file.path()`](https://rdrr.io/r/base/file.path.html) as is, see
+  "Details". All arguments must be the same length or length one, the
+  latter are recycled.
 
 - criterion:
 
@@ -56,6 +57,22 @@ argument is expected to contain a path relative to the root. If the
 first path component passed to `...` is already an absolute path, the
 `criterion` and `path` arguments are ignored, and `...` is forwarded to
 [`file.path()`](https://rdrr.io/r/base/file.path.html).
+
+The path components are used as is: they are joined with
+[`file.path()`](https://rdrr.io/r/base/file.path.html), and neither
+normalized nor checked for existence. An empty string yields a doubled
+separator: `find_root_file("a", "", "b")` ends in `a//b`. Existing
+separators and `..` components are kept. A zero-length argument such as
+`NULL` or [`character()`](https://rdrr.io/r/base/character.html) is not
+dropped: among arguments of length one, it makes the result
+`character(0)`. For a tidy path, clean up the components before the call
+or pass the result on:
+[`fs::path_tidy()`](https://fs.r-lib.org/reference/path_tidy.html)
+removes doubled separators,
+[`fs::path_norm()`](https://fs.r-lib.org/reference/path_math.html) also
+resolves `..`, and
+[`normalizePath()`](https://rdrr.io/r/base/normalizePath.html) does both
+for a path that exists.
 
 ## See also
 

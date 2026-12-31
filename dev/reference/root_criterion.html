@@ -146,11 +146,14 @@ The optional <code>path</code> argument specifies the starting directory,
 which defaults to <code>"."</code>.
 The function forwards to <code><a href="find_root_file.html">find_root_file()</a></code>,
 which passes <code>...</code> directly to <code><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path()</a></code>
-if the first argument is an absolute path.</p></dd>
+if the first argument is an absolute path.
+The path components in <code>...</code> are used as is,
+see the details in <code><a href="find_root_file.html">find_root_file()</a></code>.</p></dd>
 
 <dt><code>make_fix_file</code></dt>
 <dd><p>A function with a <code>path</code> argument that returns a function that finds paths relative to the root.
 For a criterion <code>cr</code>, the result of <code>cr$make_fix_file(".")(...)</code> is identical to <code>cr$find_file(...)</code>.
+This includes using the path components in <code>...</code> as is.
 The function created by <code>make_fix_file()</code> can be saved to a variable to be more independent of the current working directory.</p></dd>
 
 

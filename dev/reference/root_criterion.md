@@ -119,15 +119,18 @@ An S3 object of class `root_criterion` with the following members:
   [`find_root_file()`](https://rprojroot.r-lib.org/dev/reference/find_root_file.md),
   which passes `...` directly to
   [`file.path()`](https://rdrr.io/r/base/file.path.html) if the first
-  argument is an absolute path.
+  argument is an absolute path. The path components in `...` are used as
+  is, see the details in
+  [`find_root_file()`](https://rprojroot.r-lib.org/dev/reference/find_root_file.md).
 
 - `make_fix_file`:
 
   A function with a `path` argument that returns a function that finds
   paths relative to the root. For a criterion `cr`, the result of
-  `cr$make_fix_file(".")(...)` is identical to `cr$find_file(...)`. The
-  function created by `make_fix_file()` can be saved to a variable to be
-  more independent of the current working directory.
+  `cr$make_fix_file(".")(...)` is identical to `cr$find_file(...)`. This
+  includes using the path components in `...` as is. The function
+  created by `make_fix_file()` can be saved to a variable to be more
+  independent of the current working directory.
 
 ## Details
 

@@ -60,8 +60,8 @@ that appends an arbitrary number of path components to the root using <code><a h
 
 <dl><dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p><code>[character]</code><br>
-Further path components passed to <code><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path()</a></code>.
-All arguments must be the same length or length one.</p></dd>
+Further path components passed to <code><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path()</a></code> as is, see "Details".
+All arguments must be the same length or length one, the latter are recycled.</p></dd>
 
 
 <dt id="arg-criterion">criterion<a class="anchor" aria-label="anchor" href="#arg-criterion"></a></dt>
@@ -89,6 +89,15 @@ The <code>...</code> argument is expected to contain a path relative to the root
 If the first path component passed to <code>...</code> is already an absolute path,
 the <code>criterion</code> and <code>path</code> arguments are ignored,
 and <code>...</code> is forwarded to <code><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path()</a></code>.</p>
+<p>The path components are used as is:
+they are joined with <code><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path()</a></code>, and neither normalized nor checked for existence.
+An empty string yields a doubled separator: <code>find_root_file("a", "", "b")</code> ends in <code>a//b</code>.
+Existing separators and <code>..</code> components are kept.
+A zero-length argument such as <code>NULL</code> or <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character()</a></code> is not dropped:
+among arguments of length one, it makes the result <code>character(0)</code>.
+For a tidy path, clean up the components before the call or pass the result on:
+<code><a href="https://fs.r-lib.org/reference/path_tidy.html" class="external-link">fs::path_tidy()</a></code> removes doubled separators, <code><a href="https://fs.r-lib.org/reference/path_math.html" class="external-link">fs::path_norm()</a></code> also resolves <code>..</code>,
+and <code><a href="https://rdrr.io/r/base/normalizePath.html" class="external-link">normalizePath()</a></code> does both for a path that exists.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

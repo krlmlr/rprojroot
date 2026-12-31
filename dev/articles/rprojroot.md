@@ -96,6 +96,13 @@ readLines(root$find_file(path, "DESCRIPTION"), 3)
     ## [2] "Title: Finding Files in Project Subdirectories"
     ## [3] "Version: 2.1.2.9000"
 
+The path components are joined with
+[`file.path()`](https://rdrr.io/r/base/file.path.html) as is, without
+normalizing them: an empty string yields a doubled separator, and `..`
+is kept. See
+[`?find_root_file`](https://rprojroot.r-lib.org/dev/reference/find_root_file.md)
+for the details and for ways to tidy the result.
+
 You can also construct an accessor to your root using the
 `root$make_fix_file()` function:
 
@@ -457,7 +464,7 @@ R
     ## function(..., path = ".") {
     ##     find_root_file(..., criterion = criterion, path = path)
     ##   }
-    ## <environment: 0x55e185e126b8>
+    ## <environment: 0x55fd51ab8310>
 
 ``` r
 
@@ -492,7 +499,7 @@ F
     ## 
     ##     path(.(root), ...)
     ##   }
-    ## <environment: 0x55e186e73f10>
+    ## <environment: 0x55fd52b155a8>
 
 ``` r
 
