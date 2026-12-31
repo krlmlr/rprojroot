@@ -87,9 +87,12 @@ which defaults to \code{"."}.
 The function forwards to \code{\link[=find_root_file]{find_root_file()}},
 which passes \code{...} directly to \code{file.path()}
 if the first argument is an absolute path.
+The path components in \code{...} are used as is,
+see the details in \code{\link[=find_root_file]{find_root_file()}}.
 }
 \item{\code{make_fix_file}}{A function with a \code{path} argument that returns a function that finds paths relative to the root.
 For a criterion \code{cr}, the result of \code{cr$make_fix_file(".")(...)} is identical to \code{cr$find_file(...)}.
+This includes using the path components in \code{...} as is.
 The function created by \code{make_fix_file()} can be saved to a variable to be more independent of the current working directory.
 }
 }

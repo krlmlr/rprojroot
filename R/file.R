@@ -9,6 +9,16 @@
 #' the `criterion` and `path` arguments are ignored,
 #' and `...` is forwarded to [file.path()].
 #'
+#' The path components are used as is:
+#' they are joined with [file.path()], and neither normalized nor checked for existence.
+#' An empty string yields a doubled separator: `find_root_file("a", "", "b")` ends in `a//b`.
+#' Existing separators and `..` components are kept.
+#' A zero-length argument such as `NULL` or `character()` is not dropped:
+#' among arguments of length one, it makes the result `character(0)`.
+#' For a tidy path, clean up the components before the call or pass the result on:
+#' `fs::path_tidy()` removes doubled separators, `fs::path_norm()` also resolves `..`,
+#' and [normalizePath()] does both for a path that exists.
+#'
 #' @param criterion `[root_criterion]`\cr
 #'   A criterion, one of the predefined [criteria]
 #'   or created by [root_criterion()].
@@ -16,8 +26,8 @@
 #' @param path `[character(1)]`\cr
 #'   The start directory.
 #' @param ... `[character]`\cr
-#'   Further path components passed to [file.path()].
-#'   All arguments must be the same length or length one.
+#'   Further path components passed to [file.path()] as is, see "Details".
+#'   All arguments must be the same length or length one, the latter are recycled.
 #' @return The normalized path of the root as specified by the search criteria,
 #'   with the additional path components appended.
 #'   Throws an error if no root is found.
