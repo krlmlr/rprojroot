@@ -56,6 +56,12 @@ among arguments of length one, it makes the result \code{character(0)}.
 For a tidy path, clean up the components before the call or pass the result on:
 \code{fs::path_tidy()} removes doubled separators, \code{fs::path_norm()} also resolves \code{..},
 and \code{\link[=normalizePath]{normalizePath()}} does both for a path that exists.
+
+\code{find_package_root_file()} uses the \link{is_r_package} criterion.
+It also finds a package that lives in a subdirectory of a multi-language repository,
+e.g., a repository that contains an R package, a Python package and a JavaScript library side by side.
+The paths are then relative to the directory of the package, not to the root of the repository.
+See \link{criteria} for the directories consulted.
 }
 \examples{
 \dontrun{
