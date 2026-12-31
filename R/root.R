@@ -70,8 +70,8 @@ print.root_criterion <- function(x, ...) {
 #' If a root is found, the `...` arguments are used to construct a path;
 #' thus, if no extra arguments are given, the root is returned.
 #' If no root is found, an error is thrown.
-#' This error has class `rprojroot_error_no_root`,
-#' other failures, such as a start `path` that cannot be resolved, do not have this class.
+#' This error has class `rprojroot_error_no_root`.
+#' Other failures, such as a start `path` that cannot be resolved, do not have this class.
 #' If the search stops because it exceeds its maximum depth,
 #' the error additionally has class `rprojroot_error_max_depth`.
 #' To fall back if there is no root, use `tryCatch(find_root(criterion), rprojroot_error_no_root = function(e) NULL)`.
@@ -105,17 +105,17 @@ find_root <- function(criterion, path = ".") {
     }
 
     if (is_fs_root(path)) {
-      stop_no_root(paste0(
+      stop_no_root(
         "No root directory found in ", start_path, " or its parent directories. ",
         paste(format(criterion), collapse = "\n")
-      ))
+      )
     }
 
     path <- dirname(path)
   }
 
   stop_no_root(
-    paste0("Maximum search of ", .MAX_DEPTH, " exceeded. Last path: ", path),
+    "Maximum search of ", .MAX_DEPTH, " exceeded. Last path: ", path,
     class = "rprojroot_error_max_depth"
   )
 }
@@ -125,8 +125,10 @@ find_root <- function(criterion, path = ".") {
 # Signals that the search ended without finding a root,
 # with a class that lets callers tell this apart from other errors.
 # `class` is a more specific class that goes in front of it.
-stop_no_root <- function(message, class = NULL) {
-  cnd <- simpleError(message)
+# The message is assembled from `...` in the same way as by stop(),
+# into a single string even if a part, such as the path, has more than one element.
+stop_no_root <- function(..., class = NULL) {
+  cnd <- simpleError(.makeMessage(...))
   class(cnd) <- c(class, "rprojroot_error_no_root", class(cnd))
   stop(cnd)
 }

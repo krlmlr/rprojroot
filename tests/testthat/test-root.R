@@ -476,6 +476,35 @@ test_that("no root found keeps its message and is still an error", {
       " or its parent directories. Root criterion: never"
     )
   )
+
+  combined <- root_criterion(function(path) FALSE, "a") | root_criterion(function(path) FALSE, "b")
+  cnd <- tryCatch(find_root(combined, path = path), error = identity)
+  expect_s3_class(cnd, "rprojroot_error_no_root")
+  expect_identical(
+    conditionMessage(cnd),
+    paste0(
+      "No root directory found in ", normalizePath(path, winslash = "/"),
+      " or its parent directories. Root criterion: one of\n- a\n- b"
+    )
+  )
+})
+
+test_that("no root found has a single message for a start path of length two", {
+  path <- tempfile("rprojroot")
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE))
+  local_mocked_bindings(is_fs_root = function(x) TRUE)
+  never <- root_criterion(function(path) FALSE, "never")
+
+  cnd <- tryCatch(find_root(never, path = c(path, path)), rprojroot_error_no_root = identity)
+  # The paths are joined without a separator, as stop() does
+  expect_identical(
+    conditionMessage(cnd),
+    paste0(
+      "No root directory found in ", strrep(normalizePath(path, winslash = "/"), 2),
+      " or its parent directories. Root criterion: never"
+    )
+  )
 })
 
 test_that("exceeding the maximum depth has a more specific class", {
@@ -495,6 +524,18 @@ test_that("exceeding the maximum depth has a more specific class", {
   expect_s3_class(
     tryCatch(never$find_file("a"), rprojroot_error_no_root = identity),
     "rprojroot_error_max_depth"
+  )
+
+  # A search that never moves up reports the start directory as the last path
+  path <- tempfile("rprojroot")
+  dir.create(path)
+  on.exit(unlink(path, recursive = TRUE))
+  find_root_stuck <- find_root
+  environment(find_root_stuck) <- list2env(list(dirname = identity), parent = environment(find_root))
+  cnd <- tryCatch(find_root_stuck(never, path = path), rprojroot_error_max_depth = identity)
+  expect_identical(
+    conditionMessage(cnd),
+    paste0("Maximum search of 100 exceeded. Last path: ", normalizePath(path, winslash = "/"))
   )
 })
 
